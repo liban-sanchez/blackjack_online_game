@@ -2,12 +2,15 @@ const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
 const cors = require('cors');
+const { connectDB, saveGameResult } = require('./db');
 
 const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, { cors: { origin: '*' } });
 
 app.use(cors());
+
+connectDB();
 
 let deck = [];
 let gameState = {
@@ -109,6 +112,12 @@ function determineWinner() {
         gameState.playerBalance += gameState.playerBet;
     }
 
+    saveGameResult(
+        gameState.winner,
+        gameState.playerBet,
+        gameState.playerBalance
+    );
+
     io.emit('gameState', getPublicGameState());
 }
 
@@ -140,6 +149,12 @@ io.on('connection', (socket) => {
 
             if (calculateHandValue(gameState.player) > 21) {
                 gameState.winner = "Dealer Wins! Player Busted!";
+
+                saveGameResult(
+                    gameState.winner,
+                    gameState.playerBet,
+                    gameState.playerBalance
+                );
             }
             io.emit('gameState', getPublicGameState());
 
